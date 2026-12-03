@@ -1,7 +1,7 @@
 # Explorando o MINIX 3 — system call `get_uptime()`
 
 **Disciplina:** Sistemas Operacionais  
-**Dupla:** _<Aluno A>_ e _<Aluno B>_  
+**Dupla:** _João VItor Lisboa
 **Syscall sorteada:** `get_uptime()` — retorna o tempo de atividade do sistema (uptime) em **segundos**.
 
 ## Estrutura do repositório
