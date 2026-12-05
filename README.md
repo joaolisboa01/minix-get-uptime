@@ -1,8 +1,8 @@
-# Explorando o MINIX 3 — system call `get\_uptime()`
+# Explorando o MINIX 3 — system call `get\\\_uptime()`
 
 **Disciplina:** Sistemas Operacionais (UERN)  
 **Dupla:** *João Vitor Lisboa*  
-**Syscall sorteada:** `get\_uptime()` — retorna o tempo de atividade do sistema (uptime) em **segundos**.  
+**Syscall sorteada:** `get\\\_uptime()` — retorna o tempo de atividade do sistema (uptime) em **segundos**.  
 **Versão do sistema:** MINIX 3.3.0 (i386), rodando no VirtualBox.
 
 ## Estrutura do repositório
@@ -14,11 +14,11 @@
 │   ├── RELATORIO.md             <- relatório técnico (fluxo da syscall, desafios)
 │   └── img/                     <- screenshots (build original, boot, teste)
 ├── src/
-│   ├── pm/do\_getuptime.c        <- função acrescentada em servers/pm/time.c
-│   ├── libc/get\_uptime.c        <- wrapper da libc
+│   ├── pm/do\\\_getuptime.c        <- função acrescentada em servers/pm/time.c
+│   ├── libc/get\\\_uptime.c        <- wrapper da libc
 │   └── minix-modificados/       <- arquivos do MINIX alterados, com o mesmo caminho da árvore
 │       └── minix/{include/minix/callnr.h, servers/pm/{proto.h,table.c,time.c}, lib/libc/sys/Makefile.inc}
-└── user/uptime\_test.c           <- programa de teste (user space)
+└── user/uptime\\\_test.c           <- programa de teste (user space)
 ```
 
 ## 1\. Ambiente (VirtualBox)
@@ -31,10 +31,10 @@
 |Disco (VDI)|**8 GB** (dinâmico)|
 |Rede|NAT|
 
-> \*\*Atenção:\*\* o tutorial sugere 2 GB de disco, mas isso \*\*não basta\*\* para guardar o código-fonte e compilar:
+> \\\*\\\*Atenção:\\\*\\\* o tutorial sugere 2 GB de disco, mas isso \\\*\\\*não basta\\\*\\\* para guardar o código-fonte e compilar:
 > o `make build` parou com `No space on device`. Com 8 GB o `/usr` fica com vários GB livres.
 
-Instalação: com a ISO `minix\_R3.3.0-588a35b` na unidade de CD, boot pela opção **1**, login `root` (sem senha na ISO), comando `setup`, aceitando os padrões (disco inteiro, placa de rede AMD LANCE). Ao final: `shutdown -h now`, **remover a ISO** da unidade virtual e ligar de novo.
+Instalação: com a ISO `minix\\\_R3.3.0-588a35b` na unidade de CD, boot pela opção **1**, login `root` (sem senha na ISO), comando `setup`, aceitando os padrões (disco inteiro, placa de rede AMD LANCE). Ao final: `shutdown -h now`, **remover a ISO** da unidade virtual e ligar de novo.
 
 Depois do primeiro boot, como `root`:
 
@@ -65,7 +65,7 @@ TCP, porta do hospedeiro `2222`, porta do convidado `22`.
 2. Na VM (como `root`), uma vez:
 
 ```sh
-   cd /usr/pkg/bin \&\& ./ssh-keygen -A
+   cd /usr/pkg/bin \\\&\\\& ./ssh-keygen -A
    ```
 
 3. Na VM, a cada boot (se não subir sozinho) — **sempre com caminho absoluto**:
@@ -81,9 +81,9 @@ TCP, porta do hospedeiro `2222`, porta do convidado `22`.
    scp -O -P 2222 -r pasta root@127.0.0.1:/usr/
    ```
 
-   Se aparecer `REMOTE HOST IDENTIFICATION HAS CHANGED`: `ssh-keygen -R "\[127.0.0.1]:2222"`.
+Se aparecer `REMOTE HOST IDENTIFICATION HAS CHANGED`: `ssh-keygen -R "\\\[127.0.0.1]:2222"`.
 
-> A partição raiz (`/`) é pequena (\~130 MB). Coloque arquivos grandes em `/usr`.
+> A partição raiz (`/`) é pequena (\\\~130 MB). Coloque arquivos grandes em `/usr`.
 
 ## 3\. Código-fonte e kernel original (critério 1)
 
@@ -111,7 +111,7 @@ Tire um **snapshot** da VM e rode o build do kernel original:
 
 ```sh
 cd /usr/src
-make build > /usr/build.log 2>\&1       # \~12 min neste ambiente; o terminal fica quieto
+make build > /usr/build.log 2>\\\&1       # \\\~12 min neste ambiente; o terminal fica quieto
 tail -30 /usr/build.log                # deve terminar com "Done." e "Build finished at"
 reboot
 ```
@@ -121,27 +121,27 @@ Depois do boot: `uname -a` (deve responder `Minix ... 3.3.0 ... i386`).
 
 📸 Screenshots: `docs/img/build-original.png` (fim do build) e `docs/img/boot-ok.png` (`uname -a`).
 
-## 4\. Implementação da syscall `get\_uptime()` (critérios 3 e 4)
+## 4\. Implementação da syscall `get\\\_uptime()` (critérios 3 e 4)
 
 Caminhos relativos a `/usr/src`. Os arquivos alterados estão em `src/minix-modificados/` com o mesmo caminho.
 
 Conferência prévia dos números livres:
 
 ```sh
-grep -n PM\_BASE   minix/include/minix/callnr.h | tail -5   # último: PM\_GETSYSINFO = PM\_BASE + 47
-grep -n NR\_PM\_CALLS minix/include/minix/callnr.h            # 48
-grep -rn getuptime minix/servers/pm | head                  # PM usa getuptime(\&ticks, \&realtime, \&boottime)
+grep -n PM\\\_BASE   minix/include/minix/callnr.h | tail -5   # último: PM\\\_GETSYSINFO = PM\\\_BASE + 47
+grep -n NR\\\_PM\\\_CALLS minix/include/minix/callnr.h            # 48
+grep -rn getuptime minix/servers/pm | head                  # PM usa getuptime(\\\&ticks, \\\&realtime, \\\&boottime)
 find minix/lib/libc -name getsid.c                          # minix/lib/libc/sys/
 ```
 
 |Arquivo|Alteração|
 |-|-|
-|`minix/include/minix/callnr.h`|`#define PM\_GETUPTIME (PM\_BASE + 48)` e `NR\_PM\_CALLS` de 48 para **49**|
-|`minix/servers/pm/proto.h`|`int do\_getuptime(void);` (seção de `time.c`)|
-|`minix/servers/pm/table.c`|`CALL(PM\_GETUPTIME) = do\_getuptime,` em `call\_vec`|
-|`minix/servers/pm/time.c`|função `do\_getuptime()` (de `src/pm/do\_getuptime.c`)|
-|`minix/lib/libc/sys/get\_uptime.c`|wrapper `get\_uptime()` (de `src/libc/get\_uptime.c`)|
-|`minix/lib/libc/sys/Makefile.inc`|`get\_uptime.c` adicionado a `SRCS` (ao lado de `getsid.c`)|
+|`minix/include/minix/callnr.h`|`#define PM\\\_GETUPTIME (PM\\\_BASE + 48)` e `NR\\\_PM\\\_CALLS` de 48 para **49**|
+|`minix/servers/pm/proto.h`|`int do\\\_getuptime(void);` (seção de `time.c`)|
+|`minix/servers/pm/table.c`|`CALL(PM\\\_GETUPTIME) = do\\\_getuptime,` em `call\\\_vec`|
+|`minix/servers/pm/time.c`|função `do\\\_getuptime()` (de `src/pm/do\\\_getuptime.c`)|
+|`minix/lib/libc/sys/get\\\_uptime.c`|wrapper `get\\\_uptime()` (de `src/libc/get\\\_uptime.c`)|
+|`minix/lib/libc/sys/Makefile.inc`|`get\\\_uptime.c` adicionado a `SRCS` (ao lado de `getsid.c`)|
 
 Fluxo de trabalho usado (edição no PC, envio por `scp`):
 
@@ -150,24 +150,24 @@ mkdir edicao; cd edicao
 scp -O -P 2222 root@127.0.0.1:/usr/src/minix/include/minix/callnr.h .
 # ... (idem proto.h, table.c, time.c, Makefile.inc) -> editar no VS Code (fim de linha LF)
 scp -O -P 2222 callnr.h root@127.0.0.1:/usr/src/minix/include/minix/callnr.h
-# ... (idem demais arquivos e get\_uptime.c)
+# ... (idem demais arquivos e get\\\_uptime.c)
 ```
 
 Conferência na VM antes de recompilar:
 
 ```sh
 grep -n GETUPTIME   minix/include/minix/callnr.h minix/servers/pm/table.c
-grep -n NR\_PM\_CALLS minix/include/minix/callnr.h
-grep -n do\_getuptime minix/servers/pm/proto.h minix/servers/pm/time.c
+grep -n NR\\\_PM\\\_CALLS minix/include/minix/callnr.h
+grep -n do\\\_getuptime minix/servers/pm/proto.h minix/servers/pm/time.c
 grep -n uptime      minix/lib/libc/sys/Makefile.inc
-ls -l minix/lib/libc/sys/get\_uptime.c
+ls -l minix/lib/libc/sys/get\\\_uptime.c
 ```
 
 Recompilar e reiniciar:
 
 ```sh
 cd /usr/src
-make build > /usr/build2.log 2>\&1
+make build > /usr/build2.log 2>\\\&1
 tail -30 /usr/build2.log
 reboot
 ```
@@ -182,23 +182,23 @@ scp -O -P 2222 -r minix-get-uptime root@127.0.0.1:/usr/
 
 ```sh
 cd /usr/minix-get-uptime/user
-cc -o uptime\_test uptime\_test.c
-./uptime\_test
+cc -o uptime\\\_test uptime\\\_test.c
+./uptime\\\_test
 uptime                 # compare com o resultado do programa
 ```
 
 Saída esperada (valores ilustrativos):
 
 ```
-\[1a leitura] Uptime: 214 segundos (00h:03m:34s)
+\\\[1a leitura] Uptime: 214 segundos (00h:03m:34s)
 Aguardando 3 segundos...
-\[2a leitura] Uptime: 217 segundos (00h:03m:37s)
-Diferenca: 3 s (esperado \~3) -> OK
+\\\[2a leitura] Uptime: 217 segundos (00h:03m:37s)
+Diferenca: 3 s (esperado \\\~3) -> OK
 ```
 
 📸 Screenshot: `docs/img/teste-get-uptime.png`.
 
-Se `get\_uptime()` retornar `-1`/`ENOSYS`, o PM em execução é o antigo: confira se o `make build` terminou sem erro e se a VM foi reiniciada.
+Se `get\\\_uptime()` retornar `-1`/`ENOSYS`, o PM em execução é o antigo: confira se o `make build` terminou sem erro e se a VM foi reiniciada.
 
 ## 6\. Problemas encontrados (resumo)
 
